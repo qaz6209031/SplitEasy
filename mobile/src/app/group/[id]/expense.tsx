@@ -9,7 +9,7 @@ import { useDialog } from '@/components/Dialog';
 import { Icon } from '@/components/Icon';
 import { Stamp } from '@/components/postal';
 import { assignStampColors, colors, fonts, radius, space, type } from '@/components/theme';
-import { Button, LinkButton, List, NavBar, Row, SegmentedControl, T2, TextField } from '@/components/ui';
+import { Button, Checkbox, LinkButton, List, NavBar, Row, SegmentedControl, T2, TextField } from '@/components/ui';
 import * as repo from '@/data/repository';
 import type { Profile } from '@/data/types';
 import { applyKey, evaluateCents, hasOperator, MAX_WHOLE_DIGITS, spaced, type CalcKey } from '@/domain/calc';
@@ -212,6 +212,11 @@ export default function ExpenseFormScreen() {
     }
   }
 
+  const allSelected = members != null && members.length > 0 && members.every((m) => participants.has(m.id));
+  function toggleAll() {
+    setParticipants(allSelected ? new Set() : new Set((members ?? []).map((m) => m.id)));
+  }
+
   function toggle(id: string) {
     setParticipants((current) => {
       const next = new Set(current);
@@ -305,7 +310,8 @@ export default function ExpenseFormScreen() {
               index={METHODS.findIndex((m) => m.method === method)}
               onChange={(i) => switchMethod(METHODS[i].method)}
             />
-            <List inset={42} style={{ marginTop: 4 }}>
+            {method === 'equal' ? <Text style={styles.splitHint}>Tick everyone who shares this cost.</Text> : null}
+            <List inset={42} style={{ marginTop: method === 'equal' ? 0 : 4 }}>
               {members.map((member) =>
                 method === 'equal' ? (
                   <Row
@@ -313,7 +319,7 @@ export default function ExpenseFormScreen() {
                     minHeight={56}
                     style={{ paddingHorizontal: 0 }}
                     onPress={() => toggle(member.id)}
-                    selected={participants.has(member.id)}
+                    checked={participants.has(member.id)}
                     accessibilityLabel={
                       shareOf(member.id) ? `${displayName(member)}, ${formatCents(shareOf(member.id)!.amountCents)}` : displayName(member)
                     }
@@ -325,9 +331,7 @@ export default function ExpenseFormScreen() {
                     <Text style={[type.amount, { color: shareOf(member.id) ? colors.ink : colors.ink3 }]}>
                       {shareOf(member.id) && amountCents ? formatCents(shareOf(member.id)!.amountCents) : '—'}
                     </Text>
-                    <View style={{ width: 22, alignItems: 'flex-end' }}>
-                      {participants.has(member.id) ? <Icon name="check" size={20} /> : null}
-                    </View>
+                    <Checkbox checked={participants.has(member.id)} />
                   </Row>
                 ) : (
                   <SplitInputRow
@@ -346,7 +350,26 @@ export default function ExpenseFormScreen() {
                 ),
               )}
             </List>
-            <SplitStatus split={split} method={method} currency={currency} amountCents={amountCents} noneSelected={noneSelected} />
+            {method === 'equal' ? (
+              <View style={styles.equalFooter}>
+                <View style={{ flex: 1 }}>
+                  <SplitStatus split={split} method={method} currency={currency} amountCents={amountCents} noneSelected={noneSelected} />
+                </View>
+                <Pressable
+                  onPress={toggleAll}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: allSelected }}
+                  accessibilityLabel="Everyone"
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.allToggle, pressed && { opacity: 0.6 }]}
+                >
+                  <Text style={styles.allText}>All</Text>
+                  <Checkbox checked={allSelected} />
+                </Pressable>
+              </View>
+            ) : (
+              <SplitStatus split={split} method={method} currency={currency} amountCents={amountCents} noneSelected={noneSelected} />
+            )}
           </FormSection>
 
           {isEditing ? <Button title="Delete Expense" icon="trash" variant="dangerOutline" onPress={confirmDelete} /> : null}
@@ -616,6 +639,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     gap: 4,
   },
+  splitHint: { ...type.footnote, color: colors.ink2, marginTop: 2 },
+  equalFooter: { flexDirection: 'row', alignItems: 'center', gap: space.s, minHeight: 44 },
+  allToggle: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingLeft: space.s },
+  allText: { ...type.subhead, fontWeight: '600', color: colors.ink },
   splitAffix: { fontFamily: fonts.money, fontSize: 16, color: colors.ink2 },
   splitValue: { fontFamily: fonts.money, fontSize: 18, lineHeight: 22, color: colors.ink, fontVariant: ['tabular-nums'], flexShrink: 1 },
   splitText: { flex: 1, fontFamily: fonts.money, fontSize: 18, color: colors.ink, textAlign: 'right', padding: 0, fontVariant: ['tabular-nums'] },
