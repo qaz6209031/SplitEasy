@@ -210,6 +210,7 @@ export function Row({
   accessibilityLabel,
   accessibilityHint,
   selected,
+  checked,
   accessibilityActions,
   onAccessibilityAction,
 }: {
@@ -220,6 +221,8 @@ export function Row({
   accessibilityLabel?: string;
   accessibilityHint?: string;
   selected?: boolean;
+  /** Makes the row a checkbox for assistive tech (e.g. who's in an equal split). */
+  checked?: boolean;
   accessibilityActions?: PressableProps['accessibilityActions'];
   onAccessibilityAction?: PressableProps['onAccessibilityAction'];
 }) {
@@ -227,10 +230,10 @@ export function Row({
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
+      accessibilityRole={checked === undefined ? 'button' : 'checkbox'}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      accessibilityState={selected === undefined ? undefined : { selected }}
+      accessibilityState={checked !== undefined ? { checked } : selected === undefined ? undefined : { selected }}
       accessibilityActions={accessibilityActions}
       onAccessibilityAction={onAccessibilityAction}
       style={({ pressed }) => [styles.row, { minHeight }, pressed && { backgroundColor: colors.fill }, style]}
